@@ -270,12 +270,14 @@ const hd=(o,g)=>{const c=con(o,g),k=khoa(U.d);return`<div class="od"><button cla
 // Số tiền đang gõ ở ô tìm kiếm, dùng làm số thực thu khi tích hoặc bấm Enter.
 const soTim=()=>/^[\d.\s]+$/.test(U.q.trim())?doc(U.q):0;
 function tich(o){const c=con(o,chia()),t=soTim();if(t){U.q='';$('q').value='';them(o,t);$('q').focus()}else if(U.ht==='TM'&&c%1000){U.pick=U.pick===o.id?null:o.id;veDS()}else them(o,c)}
+// Khách còn nợ tháng trước chuyển sang: khoản này không có từng đơn, nên gom thành một nhóm ở đầu danh sách.
+const nhomNoCu=(loc,khop)=>{const l=Object.keys(KH).filter(k=>loc(k)&&noCu(k)>0&&khop(k)),t='Nợ '+chuThang(thangTruoc(MOC)).toLowerCase();return l.length?nhom('nocu',t+' chưa thu',l.length+' khách',l.reduce((s,k)=>s+noCu(k),0),()=>l.map(k=>`<button class="en" data-nc="${k}"><span class="hai"><b>${ten(k)}</b><span class="sm mut">${t} chuyển sang ${vat(k)}</span></span><b class="am n red">${f(noCu(k))}</b></button>`).join('')):''};
 function veDS(){const g=chia(),v=U.v,q=bo(U.q.trim()),so=/^[\d.\s]+$/.test(q)?doc(q):0,kq=k=>!q||bo(KH[k][0]).includes(q)||k.toLowerCase()===q;let h='';
  if(v!=='kh'&&U.loc==='du'){const l=S.thu.filter(p=>p.d===U.d&&cod(p.kh)===(v==='cod')&&(so?Math.abs(p.t-so)<=SAI:kq(p.kh)||p.ds.some(i=>bo(D[i].sp)===q))).reverse();$('ds').innerHTML='<section class="gr"><div class="gb">'+(l.map(muc).join('')||'<div class="em">Chưa có khoản nào trong ngày '+dm(U.d)+'.</div>')+'</div></section>';return}
  if(v==='cod'){const l=chua(g,o=>cod(o.kh)&&(so?Math.abs(con(o,g)-so)<=SAI:kq(o.kh)||bo(o.sp).includes(q)));
   MO3=[...new Set(l.map(o=>o.d))].slice(0,3);h=[...new Set(l.map(o=>o.d))].map(d=>{const x=l.filter(o=>o.d===d);return nhom(d,'Đơn ngày '+dm(d),x.length+' đơn',no(x,g),()=>x.map(o=>hd(o,g)).join(''))}).join('');
-  const t=S.thu.filter(p=>p.k==='thieu'&&!q&&p.d<=U.d);if(t.length)h=nhom('thieu','Đã thu tiền nhưng chưa có đơn',t.length+' khoản',0,()=>t.map(muc).join(''))+h}
- else if(v==='cn')h=PAS.map(pa=>{const ks=Object.keys(KH).filter(k=>KH[k][2]===pa&&kq(k)),x=ks.map(k=>[k,trongKy(k,g)]).filter(a=>a[1].length);if((q||pa==='Khác')&&!x.length)return'';
+  const t=S.thu.filter(p=>p.k==='thieu'&&!q&&p.d<=U.d);if(t.length)h=nhom('thieu','Đã thu tiền nhưng chưa có đơn',t.length+' khoản',0,()=>t.map(muc).join(''))+h;h=nhomNoCu(cod,k=>so?Math.abs(noCu(k)-so)<=SAI:kq(k))+h}
+ else if(v==='cn')h=nhomNoCu(k=>!cod(k),kq)+PAS.map(pa=>{const ks=Object.keys(KH).filter(k=>KH[k][2]===pa&&kq(k)),x=ks.map(k=>[k,trongKy(k,g)]).filter(a=>a[1].length);if((q||pa==='Khác')&&!x.length)return'';
   return nhom(pa,tenPA(pa),x.length?x.length+' khách':'đã thu hết',x.reduce((s,a)=>s+no(a[1],g),0),()=>[[1,'Khách lấy VAT'],[0,'Khách không lấy VAT']].map(([c,t])=>{const y=x.filter(a=>KH[a[0]][1]===c);return y.length?`<div class="sh">${t}</div>`+y.map(([k,l])=>khach(k,l,no(l,g))).join(''):''}).join('')||'<div class="em">Không còn đơn phải thu trong kỳ.</div>')}).join('');
  else h=['COD',...PAS].map(pa=>{const x=Object.keys(KH).filter(k=>KH[k][2]===pa&&kq(k)).map(k=>[k,chua(g,o=>o.kh===k)]).filter(a=>a[1].length||noCu(a[0])>0);return x.length?nhom('k'+pa,pa==='COD'?'Khách thu COD':pa==='Khác'?tenPA(pa):'Công nợ, t'+tenPA(pa).slice(1),x.length+' khách',x.reduce((s,a)=>s+no(a[1],g)+Math.max(0,noCu(a[0])),0),()=>x.map(([k,l])=>khach(k,l,no(l,g)+Math.max(0,noCu(k)),1)).join('')):''}).join('');
  $('ds').innerHTML=h||`<div class="em">${q?'Không tìm thấy "'+esc(U.q)+'".':'Không còn đơn nào phải thu.'}</div>`}
@@ -512,7 +514,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button')||e.targ
  else if(a.ky){[U.tu,U.den]=a.ky.split(',');veThan()}
  else if(a.tk){if(chan(U.d))return;tich(D[a.tk])}
  else if(a.pt)them(D[U.pick],+a.pt);
- else if(a.od&&khoa(U.d))xemDon(a.od);else if(a.kh&&khoa(U.d))xemKhach(a.kh);
+ else if(a.od&&khoa(U.d))xemDon(a.od);else if((a.kh||a.nc)&&khoa(U.d))xemKhach(a.kh||a.nc);else if(a.nc)mo({kh:a.nc,k:'cu'});
  else if(a.od)mo({kh:D[a.od].kh,ds:[a.od]});
  else if(a.kh){const g=chia(),l=U.v==='cn'?trongKy(a.kh,g):cod(a.kh)?[]:chua(g,o=>o.kh===a.kh);const c=!l.length&&!chua(g,o=>o.kh===a.kh).length;mo({kh:a.kh,ds:l.map(o=>o.id),dsm:l.length<2,k:c?'cu':'don'})}
  else if(a.ed)sua(S.thu.find(p=>p.id==a.ed));
