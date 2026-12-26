@@ -1,5 +1,5 @@
 // Vỏ app: luôn lấy bản mới khi có mạng, mất mạng thì mở bản đã lưu.
-const C='jerry-thu-tien-v18';
+const C='jerry-thu-tien-v19';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','config.js','manifest.json','icon-192.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('jerry-thu-tien-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
