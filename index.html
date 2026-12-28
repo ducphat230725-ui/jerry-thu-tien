@@ -173,7 +173,7 @@ header .fx{position:relative}#lichm{position:absolute;left:0;top:0;width:100%;he
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
 <script src="config.js"></script>
 <script>
-{
+(function(){
 if(window.JB_API===undefined){JB_HIEN('MC-05');throw Error('Thiếu config.js')}
 const API=window.JB_API||'',THAT=!!API; // có link máy chủ thì chạy thật, để trống thì chạy bản thử
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -620,7 +620,7 @@ if(THAT){const x=doc1(KEY);HANG=Array.isArray(x?.HANG)?x.HANG:[];
 const hot=window.claude?.hot,bat=d=>{if(!THAT&&d?.U?.mo&&d.ver===6)U=d.U;ve();if(U.sh&&L.ten){vePhieu();$('dlg').showModal()}if(THAT&&L.tk){if(HANG.length)guiHang();else taiVe()}};
 hot?.snapshot?.(()=>({U,ver:6}));hot?.ready?hot.ready(bat):bat(hot?.data??{});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>0);
-}
+})();
 </script>
 </body>
 </html>
