@@ -6,7 +6,7 @@
 <title>Jerry Thu tiền</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3D2417"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Thu tiền"><meta name="robots" content="noindex">
 <meta name="claude:search" content="Bản chạy thử app nhập tiền thu cho kế toán tiệm bánh, dùng dữ liệu mẫu. Đăng nhập bằng 6 số, chọn ngày thu, chọn phương án thanh toán rồi tích đơn COD, hoặc mở khách công nợ để thu nhiều đơn, xem món, giá trước và sau VAT, bù trừ. Tông nâu mật ong, có lịch trượt theo tuần, khóa ngày và ba tab dạng trang sổ. Giống sổ thu tiền hoặc phần mềm công nợ.">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--bg:#FBF8F4;--ink:#2A1C14;--mut:#75675C;--line:#E6DCD1;--bd:#CDBBA9;--br:#5A3A28;--dk:#3D2417;--gold:#E3A63B;--soft:#F7F0E7;--ok:#22663D;--okb:#E3F2E7;--bad:#BE1B1B;--badb:#FBE9E6}
 *{box-sizing:border-box;min-width:0}html,body{margin:0;min-height:100%}
@@ -158,11 +158,23 @@ header .fx{position:relative}#lichm{position:absolute;left:0;top:0;width:100%;he
 </style>
 </head>
 <body>
-<div id="demo"></div><div id="app"></div>
+<div id="demo"></div><div id="app"><div class="em" id="cho0" style="padding:35vh 24px 0;text-align:center">Đang mở app…</div></div>
+<script>
+// Chốt an toàn: app chưa vẽ được gì (lỗi, hoặc tải quá 8 giây) thì hiện chữ và nút, không để màn trống.
+(function(){var K='jerry-thu-tien-v1',ma='';
+ function kho(){try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return {}}}
+ function hien(m){var a=document.getElementById('app');if(!a||(a.children.length&&!document.getElementById('cho0')))return;ma=m;var x=kho(),n=(x.HANG||[]).length;
+  a.innerHTML='<div class="em" id="cho0" style="padding:25vh 24px 0;text-align:center"><b class="red">App chưa mở được (mã '+m+')</b><br><br>'+(m==='MC-04'?'Mạng đang chậm hoặc bị chặn. Thử tải lại, hoặc đổi giữa Wi-Fi và 4G.':m==='MC-05'?'Thiếu file config.js trên GitHub.':'Bấm Tải lại. Nếu vẫn vậy, chụp màn hình này gửi quản lý.')+'<br><br><button class="btn p" id="lai0">Tải lại</button>'+(n?'<br><br>Còn '+n+' việc chưa lưu lên sổ, vẫn giữ trên máy này. Đừng xóa biểu tượng app.':'')+'<br><br><small id="ct0"></small></div>';
+  document.getElementById('lai0').addEventListener('click',function(){if(ma==='MC-06'){var y=kho();y.GOI=null;try{localStorage.setItem(K,JSON.stringify(y))}catch(e){}}location.reload()})}
+ window.JB_HIEN=hien;
+ addEventListener('error',function(e){if(!e.message||ma==='MC-05')return;hien('MC-06');var c=document.getElementById('ct0');if(c)c.textContent=e.message});
+ setTimeout(function(){if(!ma)hien('MC-04')},8000)})();
+</script>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
 <script src="config.js"></script>
 <script>
 {
+if(window.JB_API===undefined){JB_HIEN('MC-05');throw Error('Thiếu config.js')}
 const API=window.JB_API||'',THAT=!!API; // có link máy chủ thì chạy thật, để trống thì chạy bản thử
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const f=n=>Math.round(n).toLocaleString('vi-VN'),dm=d=>d.slice(8)+'/'+d.slice(5,7),dmy=d=>dm(d)+'/'+d.slice(0,4),p2=x=>String(x).padStart(2,'0');
@@ -602,7 +614,9 @@ function veTT(){const t=$('tt');if(!t)return;if(!THAT){t.textContent='↻ Cập 
 function boViec(i){HANG=HANG.filter(v=>v.i!==i);dungLai();luuMay();ve()}
 function xuLyMat(id,lam){const m=GOI.so.flatMap(s=>s.dl.mat).find(x=>x[0]===id);if(!m)return;if(lam==='bo'){HANG.push({i:'V'+Date.now().toString(36)+'bo',viec:'bo',id});luuMay();veTT();return guiHang()}
  mo({kh:m[2],ds:[],d:m[1],ht:m[4],raw:f(m[3]),tay:1,ghiLai:id});bao('Chọn lại đơn rồi bấm Lưu.')}
-if(THAT){const x=doc1(KEY);if(x?.GOI){GOI=x.GOI;HANG=x.HANG||[];luc=x.luc||'';dungLai();U.d=NAY}if(L.doi)U.doi={b:'cu'};setInterval(()=>{if(!document.hidden&&!U.sh)taiVe(1)},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(HANG.length)guiHang();else taiVe(1)}});addEventListener('online',guiHang)}
+if(THAT){const x=doc1(KEY);HANG=Array.isArray(x?.HANG)?x.HANG:[];
+ // Số lưu tạm trên máy bị hỏng thì bỏ, tải lại từ sổ; việc chưa lưu (HANG) luôn giữ.
+ if(x?.GOI)try{GOI=x.GOI;luc=x.luc||'';dungLai();U.d=NAY;if(L.ten&&!L.doi)ve()}catch(e){console.warn(e);GOI=null;luc='';S.thu=[];S.khoa={};luuMay()}if(L.doi)U.doi={b:'cu'};setInterval(()=>{if(!document.hidden&&!U.sh)taiVe(1)},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(HANG.length)guiHang();else taiVe(1)}});addEventListener('online',guiHang)}
 const hot=window.claude?.hot,bat=d=>{if(!THAT&&d?.U?.mo&&d.ver===6)U=d.U;ve();if(U.sh&&L.ten){vePhieu();$('dlg').showModal()}if(THAT&&L.tk){if(HANG.length)guiHang();else taiVe()}};
 hot?.snapshot?.(()=>({U,ver:6}));hot?.ready?hot.ready(bat):bat(hot?.data??{});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>0);
